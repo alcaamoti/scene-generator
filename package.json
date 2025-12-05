@@ -1,14 +1,15 @@
 {
   "name": "scene-generator",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Generate scenes from text prose with generative AI.",
+  "main": "generate-scenes.ts",
   "scripts": {
+    "start": "tsx generate-scenes.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "type": "module",
   "keywords": [],
-  "author": "",
+  "author": "Mikhail Howell",
   "license": "ISC",
   "packageManager": "pnpm@10.11.0",
   "dependencies": {
