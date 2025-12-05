@@ -1,9 +1,7 @@
 import 'dotenv/config';
-import { generateObject, generateText, streamObject, streamText, stepCountIs, tool } from "ai";
+import { streamText } from "ai";
 import { Scene } from "../schemas/scene";
-import { anthropic } from "@ai-sdk/anthropic";
 import { openai } from "@ai-sdk/openai";
-import { z } from "zod";
 import { generateActionShot, generateCutawayShot, generateDialogSingleShot, generateEstablishingShot, generateInsertShot, generateIntenseReactionShot, generateMasterShot, generateMediumReactionShot, generateOverTheShoulderDialogShots, generatePOVShot, markSceneComplete, ShotOutput } from '../tools/shot-generator';
 import { SCENE_DIRECTOR_SYSTEM_PROMPT } from '../prompts/system-prompts';
 import { MODEL_DEFAULTS } from '../config';
@@ -26,7 +24,6 @@ export const sceneDirectorAgent = async (scene: Scene) => {
             generateIntenseReactionShot,
             generateActionShot,
             generateCutawayShot,
-            // generateDialogTwoShot,
             generateOverTheShoulderDialogShots,
             markSceneComplete
         },
@@ -42,10 +39,6 @@ export const sceneDirectorAgent = async (scene: Scene) => {
 
     // Stream tool results as they happen
     for await (const part of result.fullStream) {
-        // if (part.type === 'tool-call') {
-        //     console.log(`\n🎬 Calling: ${part.toolName}`);
-        //     console.log(`   Args: ${JSON.stringify(part.input, null, 2)}`);
-        // }
         
         if (part.type === 'tool-result') {
             console.log(`- Scene director called ${part.toolName}:`);
@@ -55,10 +48,6 @@ export const sceneDirectorAgent = async (scene: Scene) => {
                 shots.push(part.output as ShotOutput);
             }
         }
-        // part.
-        // if (part.type === 'finish-step') {
-        //     console.log(`\n--- Step finished (${part.usage.promptTokens} in / ${part.usage.completionTokens} out) ---`);
-        // }
     }
 
     return shots;

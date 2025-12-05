@@ -1,8 +1,6 @@
 import 'dotenv/config';
 import {anthropic} from '@ai-sdk/anthropic';
-import {openai} from '@ai-sdk/openai';
 import {generateText, generateObject, tool} from 'ai';
-// import {SceneObjectSchema} from './schemas/scene';
 import {z} from 'zod';
 import * as fs from 'fs';
 import { SceneObject, SceneObjectSchema } from './schemas/scene';
@@ -68,7 +66,6 @@ const main = async () => {
     console.log('Starting scene generation process...');
     console.log('Normalizing prose...');
     const normalizedProse = await normalizeProse(promptText);
-    // console.log('Normalized Prose:', normalizedProse);
     
     console.log('Generating scenes from normalized prose...');
     const sceneObject = await getScenesFromProse(normalizedProse, promptCharacters.map(c => c.name));
