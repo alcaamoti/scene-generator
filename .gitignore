@@ -29,5 +29,4 @@ pnpm-debug.log*
 *.tsbuildinfo
 
 # Generated files
-generated-scenes.json
-character_images/
+generated-scenes/

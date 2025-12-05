@@ -1,0 +1,15 @@
+{
+  "promptText": "At a park by the lake, James and Susie talk about getting married. A stranger runs by and pushes susie into the lake. James looks out, flustered. Later that night, Susie and James argue because she beleives he didn't protect her.",
+  "characters": [
+    {
+      "name": "JAMES",
+      "hero": true,
+      "template": "A young man living in a small town. He has dyslexia and finds it hard to read and write."
+    },
+    {
+      "name": "SUSIE",
+      "hero": false,
+      "template": "An attractive young woman. She is confident and loves adventure."
+    }
+  ]
+}

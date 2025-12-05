@@ -1,8 +1,11 @@
 import {tool} from 'ai';
 import {z} from 'zod';
 import { TimeOfDay } from '../schemas/scene';
-import { LocationPrefix } from '../app';
+
 import { LocationPrefixEnum, TimeOfDayEnum } from '../schemas/enums';
+
+
+export type LocationPrefix = z.infer<typeof LocationPrefixEnum>;
 
 export const ShotOutputSchema = z.object({
         story_beat_id: z.number(),

@@ -7,26 +7,18 @@ import {z} from 'zod';
 import * as fs from 'fs';
 import { SceneObject, SceneObjectSchema } from './schemas/scene';
 import { StoryBeatSchema } from './schemas/story-beat';
-import { NORMALIZE_PROSE_SYSTEM_PROMPT, PROSE_TO_SCENES_SYSTEM_PROMPT, STORY_BEATS_SYSTEM_PROMPT } from './system-prompts';
+import { NORMALIZE_PROSE_SYSTEM_PROMPT, PROSE_TO_SCENES_SYSTEM_PROMPT, STORY_BEATS_SYSTEM_PROMPT } from './prompts/system-prompts';
 import { sceneDirectorAgent } from './agents/scene-director';
 import { MODEL_DEFAULTS } from './config';
+import promptInput from './prompt-input.json';
 
-
-
-const promptText =  `Michael had a visit to the doctor on Wednesday. He wasn't looking forward to it. His optometrist wanted to get him new spectacles and thought it would be prudent for him to see an ophthalmologist to double check on his eye to make sure that it was healthy. Michael showed up to the doctor's office. He went to the counter. He checked in. He filled out all the paperwork. He gave his insurance card, his credit card so he could pay his co-payment. And he sat. And he waited. After some time, someone called him in. Hey, Michael, we're ready for you. They brought him to a room and they asked him several questions. What is your medical history? Do you drink? Do you smoke? Do you have problems with your eyes? Do you see things like floaters? Eventually, when all the questions were asked, he had to do some tests. He did one test with bright lights flashing his eyes. They dropped drops in his eyes, dilating them so they could see his eyes better. And then, after all the tests were done, he finally got to see the doctor. A doctor looked at his test and saw something he did not like one bit. There was something in the eye that the doctor thought would be very dangerous if it did not get fixed. So Michael, hearing all of this, asked the doctor, what should he do? And the doctor said, well, I have a fix and I can fix it right now for you.`
-const promptCharacters = [{
-    name: 'MICHAEL',
-    hero: true,
-    template: 'A young male cyclops living in fictional new york city where everyone has a unique body feature.',
-  }, {
-    name: 'DR. SCOPEFIELD',
-    template: 'An opthalmologist working in fictional new york city where everyone has a unique body feature.',
-  }];
+const promptText = promptInput.promptText;
+const promptCharacters = promptInput.characters;
 
 
 const getScenesFromProse = async (prose: string, primary_characters: string[]) => {
     const result = await generateObject({
-        model: anthropic(MODEL_DEFAULTS.anthropic_haiku),
+        model: anthropic(MODEL_DEFAULTS.story_generation_model),
         system: PROSE_TO_SCENES_SYSTEM_PROMPT,
         prompt: `
         prose: ${prose}
@@ -40,7 +32,7 @@ const getScenesFromProse = async (prose: string, primary_characters: string[]) =
 
 const normalizeProse = async (prose: string) => {
     const result = await generateText({
-        model: anthropic(MODEL_DEFAULTS.anthropic_haiku),
+        model: anthropic(MODEL_DEFAULTS.story_generation_model),
         system: NORMALIZE_PROSE_SYSTEM_PROMPT,
         prompt: `
         prose: ${prose}
@@ -51,7 +43,7 @@ const normalizeProse = async (prose: string) => {
 
 const generateStoryBeats = async (prose_part: string, prose: string, scene: SceneObject) => {
     const result = await generateObject({
-        model: anthropic(MODEL_DEFAULTS.anthropic_haiku),
+        model: anthropic(MODEL_DEFAULTS.story_generation_model),
         system: STORY_BEATS_SYSTEM_PROMPT,
         prompt: `
         prose_context: ${prose}
@@ -74,17 +66,17 @@ const generateStoryBeats = async (prose_part: string, prose: string, scene: Scen
 
 const main = async () => {
     console.log('Starting scene generation process...');
-    console.log('1: Normalizing prose...');
+    console.log('Normalizing prose...');
     const normalizedProse = await normalizeProse(promptText);
     // console.log('Normalized Prose:', normalizedProse);
     
-    console.log('2: Generating scenes from normalized prose...');
+    console.log('Generating scenes from normalized prose...');
     const sceneObject = await getScenesFromProse(normalizedProse, promptCharacters.map(c => c.name));
     const generatedScenes = [];
     let count = 0;
     
     for(const scene of sceneObject.scenes) {
-        console.log(`Generating Scene ${count + 1}: ${scene.name} - ${scene.summary}`);
+        console.log(`Generating Scene ${count + 1}: ${scene.name}\nScene Summary: ${scene.summary}`);
         const thisScene = scene;
 
         console.log(`Generating story beats for Scene ${count + 1}: ${thisScene.name}`);
@@ -97,18 +89,17 @@ const main = async () => {
         //@ts-ignore
         const shotList = await sceneDirectorAgent(thisScene);
 
-        console.log(`Shots generated for ${thisScene.name}. The scene has ${shotList.length} shots.`);
+        console.log(`Shots generated for Scene ${count + 1}: ${thisScene.name}. The scene has ${shotList.length} shots.`);
         for(let i = 0; i < thisScene.scene.story_beats.length; i++) {
             thisScene.scene.story_beats[i].shots = shotList.filter(shot => shot.story_beat_id === thisScene.scene.story_beats![i].id);
         }
         generatedScenes.push(thisScene);
 
         count++;
+        
         // Limit the number of generated scenes for testing purposes
-        if(count === 1) break;
+        // if(count === 1) break;
     }
-
-    // Write all scenes to a JSON file
     const outputData = {
         source_prose: promptText,
         normalized_prose: normalizedProse,
@@ -116,14 +107,18 @@ const main = async () => {
         timestamp: new Date().toISOString()
     };
     
-    fs.writeFileSync('./generated-scenes.json', JSON.stringify(outputData, null, 2));
-    console.log('Generated scenes written to generated-scenes.json');
-
+    const outputFolder = './generated-scenes';
+    if (!fs.existsSync(outputFolder)) {
+        fs.mkdirSync(outputFolder, { recursive: true });
+    }
     
+    const firstSceneName = generatedScenes[0]?.name || 'scene';
+    const sanitizedName = firstSceneName.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    const timestamp = new Date().toISOString().replace(/[-:\.T]/g, '').slice(0, 14);
+    const filename = `${sanitizedName}_${timestamp}.json`;
     
-    // const sceneObj = JSON.parse(testScene);
-    // const shotList = await sceneDirectorAgent(sceneObj);
-    // console.log('Shot List:', shotList);
+    fs.writeFileSync(`${outputFolder}/${filename}`, JSON.stringify(outputData, null, 2));
+    console.log(`Generated scenes written to ${outputFolder}/${filename}`);
 }
 
 main();
